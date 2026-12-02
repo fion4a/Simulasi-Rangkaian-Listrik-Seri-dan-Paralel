@@ -1,0 +1,947 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Simulasi Rangkaian Listrik Seri dan Paralel — IPAS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+
+      :root {
+        --bg: #eef3f7;
+        --surface: #ffffff;
+        --surface-2: #e3ecf3;
+        --ink: #152a3d;
+        --muted: #54687c;
+        --line: #c9d8e4;
+        --teal: #0b7285;
+        --teal-strong: #095a6a;
+        --amber: #f59f00;
+        --amber-soft: #fff3d6;
+        --red: #d64545;
+        --green: #2b8a3e;
+        --board: #0f2233;
+        --board-wire: #7fd1e8;
+        --board-wire-off: #3d5a6e;
+        --chip: #e7f5f7;
+        --shadow: 0 10px 30px rgba(21, 42, 61, .10);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b141d;
+          --surface: #13202d;
+          --surface-2: #1a2c3d;
+          --ink: #e9f2f8;
+          --muted: #9db4c6;
+          --line: #2b4257;
+          --teal: #38b6c9;
+          --teal-strong: #7fd8e8;
+          --amber: #ffb020;
+          --amber-soft: #3a2f14;
+          --red: #ff8787;
+          --green: #69db7c;
+          --board: #0a1a28;
+          --board-wire: #7fd1e8;
+          --board-wire-off: #33505f;
+          --chip: #14333d;
+          --shadow: 0 10px 30px rgba(0, 0, 0, .35);
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+        line-height: 1.55;
+      }
+      .wrap { max-width: 1080px; margin: 0 auto; padding: 20px 16px 56px; }
+
+      /* ---------- Header ---------- */
+      .subject-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+      .chip {
+        display: inline-flex; align-items: center; gap: 6px;
+        background: var(--chip); color: var(--teal-strong);
+        font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+        padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line);
+      }
+      .chip.amber { background: var(--amber-soft); color: var(--ink); }
+      h1 { font-size: clamp(1.65rem, 4.5vw, 2.5rem); line-height: 1.15; margin: 0 0 10px; font-weight: 800; }
+      .lede { font-size: 1.02rem; color: var(--muted); max-width: 46rem; margin: 0 0 6px; }
+      .goal {
+        display: flex; gap: 10px; align-items: flex-start;
+        background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+        padding: 12px 14px; margin: 16px 0 22px; box-shadow: var(--shadow);
+      }
+      .goal svg { flex: 0 0 auto; margin-top: 2px; }
+      .goal p { margin: 0; font-size: .95rem; }
+      .goal strong { color: var(--teal-strong); }
+
+      h2 { font-size: 1.3rem; margin: 34px 0 6px; font-weight: 800; }
+      h2 .no {
+        display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 9px;
+        background: var(--teal); color: #fff; font-size: .95rem; margin-right: 9px; vertical-align: 2px;
+      }
+      .sub { color: var(--muted); margin: 0 0 14px; max-width: 44rem; }
+
+      /* ---------- Lab ---------- */
+      .lab {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+        box-shadow: var(--shadow); overflow: hidden;
+      }
+      .mode-tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); }
+      .mode-tabs button {
+        appearance: none; border: 0; background: var(--surface-2); color: var(--muted);
+        font: inherit; font-weight: 800; font-size: 1.02rem; padding: 15px 10px; cursor: pointer;
+        display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 52px;
+      }
+      .mode-tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: inset 0 -3px 0 var(--amber); }
+      .mode-tabs button:focus-visible, .ctl-btn:focus-visible, .volt-btn:focus-visible, .quiz-opt:focus-visible, .dl-btn:focus-visible {
+        outline: 3px solid var(--teal); outline-offset: 2px;
+      }
+      .mode-desc { padding: 12px 18px 0; color: var(--muted); font-size: .95rem; margin: 0; }
+      .mode-desc strong { color: var(--ink); }
+
+      .board-wrap { padding: 10px 12px 4px; }
+      .board {
+        background: var(--board); border-radius: 14px; padding: 6px;
+        background-image: radial-gradient(rgba(127, 209, 232, .13) 1.2px, transparent 1.3px);
+        background-size: 22px 22px;
+      }
+      .board svg { display: block; width: 100%; height: auto; }
+      .board-caption {
+        display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 10px 8px 6px;
+        color: var(--muted); font-size: .85rem;
+      }
+      .board-caption .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--amber); margin-right: 5px; box-shadow: 0 0 7px var(--amber); }
+
+      /* SVG parts */
+      .wire { fill: none; stroke: var(--board-wire-off); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; transition: stroke .25s; }
+      .wire.live { stroke: var(--board-wire); }
+      .wire-branch { fill: none; stroke: var(--board-wire-off); stroke-width: 5; stroke-linecap: round; transition: stroke .25s; }
+      .wire-branch.live { stroke: var(--board-wire); }
+      .electron { fill: var(--amber); filter: drop-shadow(0 0 4px var(--amber)); }
+      .comp-label { fill: #dceef7; font-family: "Plus Jakarta Sans", sans-serif; font-size: 14px; font-weight: 700; }
+      .comp-sub { fill: #8fb4c7; font-family: "Plus Jakarta Sans", sans-serif; font-size: 11.5px; font-weight: 600; }
+      .mono-label { fill: #ffe08a; font-family: "IBM Plex Mono", monospace; font-size: 14px; font-weight: 600; }
+      .clickable { cursor: pointer; }
+      .clickable:hover .hit { stroke: rgba(255, 224, 138, .55); }
+      .hit { fill: none; stroke: transparent; stroke-width: 3; transition: stroke .15s; }
+      .switch-lever { stroke: #ffd43b; stroke-width: 6; stroke-linecap: round; transition: transform .22s ease; }
+      .switch-base { fill: #ffd43b; }
+      .bulb-glass { fill: #23384a; stroke: #a8c6d8; stroke-width: 2.5; transition: fill .3s; }
+      .filament { fill: none; stroke: #6d8aa0; stroke-width: 2.5; transition: stroke .3s; }
+      .lamp-on .filament { stroke: #ffe08a; }
+      .lamp-broken .bulb-glass { fill: #1a2a38; stroke: #5c7488; }
+      .crack { stroke: #ff8787; stroke-width: 2; fill: none; stroke-linecap: round; }
+      .battery-plate { stroke: #dceef7; stroke-linecap: round; }
+      .ammeter-circle { fill: #10222f; stroke: #7fd1e8; stroke-width: 2.5; }
+      .ammeter-txt { fill: #7fd1e8; font-family: "IBM Plex Mono", monospace; font-weight: 600; }
+
+      /* Controls */
+      .controls { padding: 14px 18px 18px; display: grid; gap: 16px; }
+      .ctl-group-label { font-size: .78rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+      .ctl-row { display: flex; flex-wrap: wrap; gap: 9px; }
+      .ctl-btn {
+        appearance: none; font: inherit; font-weight: 700; font-size: .93rem; cursor: pointer;
+        border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+        border-radius: 11px; padding: 9px 14px; display: inline-flex; align-items: center; gap: 9px; min-height: 44px;
+      }
+      .ctl-btn .st { font-size: .78rem; font-weight: 800; padding: 2.5px 9px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
+      .ctl-btn[aria-pressed="true"] { border-color: var(--teal); }
+      .ctl-btn[aria-pressed="true"] .st { background: var(--teal); color: #fff; }
+      .ctl-btn.danger[aria-pressed="true"] { border-color: var(--red); }
+      .ctl-btn.danger[aria-pressed="true"] .st { background: var(--red); }
+      .volt-group { display: inline-flex; border: 1.5px solid var(--line); border-radius: 11px; overflow: hidden; }
+      .volt-btn {
+        appearance: none; border: 0; background: var(--surface); color: var(--muted); font: inherit;
+        font-weight: 700; padding: 9px 18px; cursor: pointer; min-height: 44px;
+        font-family: "IBM Plex Mono", monospace;
+      }
+      .volt-btn + .volt-btn { border-left: 1.5px solid var(--line); }
+      .volt-btn[aria-pressed="true"] { background: var(--amber); color: #231a00; }
+
+      /* Readouts */
+      .readouts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; padding: 0 18px 18px; }
+      @media (min-width: 720px) { .readouts { grid-template-columns: repeat(4, 1fr); } }
+      .readout { background: var(--surface-2); border-radius: 12px; padding: 11px 13px; }
+      .readout .k { font-size: .74rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin: 0 0 3px; }
+      .readout .v { font-family: "IBM Plex Mono", monospace; font-size: 1.28rem; font-weight: 600; margin: 0; }
+      .readout .v small { font-size: .8rem; color: var(--muted); }
+      .readout .v.warn { color: var(--red); }
+
+      .explain {
+        margin: 0 18px 18px; border-radius: 12px; padding: 13px 15px;
+        background: var(--amber-soft); border: 1px solid var(--line);
+        display: flex; gap: 11px; align-items: flex-start; font-size: .96rem;
+      }
+      .explain svg { flex: 0 0 auto; margin-top: 2px; }
+      .explain p { margin: 0; }
+      .explain strong { color: var(--teal-strong); }
+
+      /* ---------- Materi cards ---------- */
+      .cards { display: grid; gap: 12px; }
+      @media (min-width: 720px) { .cards { grid-template-columns: 1fr 1fr; } }
+      .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: var(--shadow); }
+      .card h3 { margin: 0 0 7px; font-size: 1.05rem; }
+      .card p { margin: 0 0 8px; color: var(--muted); font-size: .95rem; }
+      .card p:last-child { margin-bottom: 0; }
+      .card p strong, .card li strong { color: var(--ink); }
+      .card ul { margin: 0; padding-left: 19px; color: var(--muted); font-size: .95rem; }
+      .card li { margin-bottom: 5px; }
+
+      /* ---------- Table ---------- */
+      .table-scroll { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; }
+      table { border-collapse: collapse; width: 100%; font-size: .93rem; }
+      th, td { text-align: left; padding: 11px 13px; vertical-align: top; border-bottom: 1px solid var(--line); }
+      thead th { background: var(--surface-2); font-size: .8rem; letter-spacing: .04em; text-transform: uppercase; }
+      tbody th { font-weight: 700; white-space: nowrap; }
+      tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+      td.hl { font-weight: 700; color: var(--teal-strong); }
+      @media (max-width: 560px) {
+        table { font-size: .84rem; }
+        th, td { padding: 9px 8px; }
+        tbody th { white-space: normal; }
+      }
+
+      /* ---------- Misi ---------- */
+      .mission {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+        padding: 16px 18px; box-shadow: var(--shadow); margin-bottom: 12px;
+      }
+      .mission h3 { margin: 0 0 5px; font-size: 1.02rem; display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+      .mission .tag { font-size: .72rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; background: var(--chip); color: var(--teal-strong); padding: 3px 9px; border-radius: 999px; }
+      .mission p { margin: 0 0 11px; color: var(--muted); font-size: .95rem; }
+      .mission .feedback { display: none; margin: 11px 0 0; padding: 10px 12px; border-radius: 10px; font-size: .93rem; }
+      .mission .feedback.ok { display: block; background: #e6f7ea; color: #14532a; border: 1px solid #a3d9b1; }
+      .mission .feedback.no { display: block; background: #fdecec; color: #7a1d1d; border: 1px solid #f0b4b4; }
+      @media (prefers-color-scheme: dark) {
+        .mission .feedback.ok { background: #12351f; color: #b2f2c0; border-color: #2b5c3a; }
+        .mission .feedback.no { background: #3d1a1a; color: #ffc9c9; border-color: #6e2f2f; }
+      }
+      .check-btn {
+        appearance: none; font: inherit; font-weight: 800; font-size: .93rem; cursor: pointer;
+        background: var(--teal); color: #fff; border: 0; border-radius: 11px; padding: 10px 18px; min-height: 44px;
+      }
+      .check-btn:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+      .goto-lab { font-size: .88rem; font-weight: 700; color: var(--teal-strong); margin-left: 10px; }
+
+      /* ---------- Quiz ---------- */
+      .quiz-q { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: var(--shadow); margin-bottom: 12px; }
+      .quiz-q p.q { font-weight: 700; margin: 0 0 11px; }
+      .quiz-opts { display: grid; gap: 8px; }
+      .quiz-opt {
+        appearance: none; font: inherit; text-align: left; cursor: pointer; min-height: 46px;
+        border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+        border-radius: 11px; padding: 10px 14px; font-size: .95rem; font-weight: 600;
+      }
+      .quiz-opt.correct { border-color: var(--green); background: #e6f7ea; color: #14532a; }
+      .quiz-opt.wrong { border-color: var(--red); background: #fdecec; color: #7a1d1d; }
+      @media (prefers-color-scheme: dark) {
+        .quiz-opt.correct { background: #12351f; color: #b2f2c0; }
+        .quiz-opt.wrong { background: #3d1a1a; color: #ffc9c9; }
+      }
+      .quiz-fb { display: none; margin: 11px 0 0; font-size: .93rem; color: var(--muted); }
+      .quiz-fb.show { display: block; }
+      .quiz-fb strong { color: var(--ink); }
+      .quiz-score { font-weight: 800; font-size: 1.02rem; }
+
+      /* ---------- Download / footer ---------- */
+      .dl-box {
+        margin-top: 34px; background: var(--board); color: #dceef7; border-radius: 16px;
+        padding: 20px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between;
+      }
+      .dl-box h2 { margin: 0 0 4px; color: #fff; font-size: 1.12rem; }
+      .dl-box h2 .no { background: var(--amber); color: #231a00; }
+      .dl-box p { margin: 0; color: #9db4c6; font-size: .92rem; max-width: 34rem; }
+      .dl-btn {
+        appearance: none; font: inherit; font-weight: 800; cursor: pointer; min-height: 48px;
+        background: var(--amber); color: #231a00; border: 0; border-radius: 12px; padding: 12px 20px;
+        display: inline-flex; align-items: center; gap: 9px; white-space: nowrap;
+      }
+      footer { margin-top: 22px; color: var(--muted); font-size: .85rem; text-align: center; }
+      @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div class="subject-row">
+          <span class="chip">IPAS · Ilmu Pengetahuan Alam &amp; Sosial</span>
+          <span class="chip amber">Listrik · Kelas 6 SD / SMP</span>
+        </div>
+        <h1>Rangkaian Listrik Sederhana: Seri dan Paralel</h1>
+        <p class="lede">Bandingkan nyala lampu dan efek pemutusan sakelar pada rangkaian seri dan paralel — langsung di papan simulasi, tanpa merakit kabel sungguhan.</p>
+        <div class="goal">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="#0b7285" stroke-width="2"/><circle cx="12" cy="12" r="4.5" stroke="#0b7285" stroke-width="2"/><circle cx="12" cy="12" r="1.4" fill="#f59f00"/></svg>
+          <p><strong>Tujuan pembelajaran:</strong> siswa dapat membandingkan terang lampu pada rangkaian seri dan paralel, serta menjelaskan apa yang terjadi pada lampu lain ketika satu sakelar dibuka atau satu lampu putus.</p>
+        </div>
+      </header>
+
+      <!-- ============ LAB ============ -->
+      <section aria-labelledby="lab-title">
+        <h2 id="lab-title"><span class="no">1</span>Papan Simulasi</h2>
+        <p class="sub">Klik sakelar dan lampu langsung pada gambar, atau gunakan tombol di bawah papan. Titik kuning yang bergerak adalah aliran elektron — semakin besar arus, semakin cepat alirannya.</p>
+
+        <div class="lab" id="lab">
+          <div class="mode-tabs" role="tablist" aria-label="Pilih jenis rangkaian">
+            <button role="tab" id="tab-seri" aria-selected="true" data-mode="seri">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2 12h4M18 12h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="9" cy="12" r="3" stroke="currentColor" stroke-width="2"/><circle cx="15" cy="12" r="3" stroke="currentColor" stroke-width="2"/></svg>
+              Rangkaian Seri
+            </button>
+            <button role="tab" id="tab-paralel" aria-selected="false" data-mode="paralel">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 4v16M20 4v16M4 8h16M4 16h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="8" r="2.4" fill="currentColor"/><circle cx="12" cy="16" r="2.4" fill="currentColor"/></svg>
+              Rangkaian Paralel
+            </button>
+          </div>
+
+          <p class="mode-desc" id="mode-desc"></p>
+
+          <div class="board-wrap">
+            <div class="board">
+              <!-- ===== SVG SERI ===== -->
+              <svg id="svg-seri" viewBox="0 0 640 380" role="img" aria-label="Diagram rangkaian seri: baterai, sakelar, dan dua lampu dalam satu jalur">
+                <defs>
+                  <radialGradient id="glowSeri" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#ffd43b" stop-opacity=".85" />
+                    <stop offset="55%" stop-color="#ffd43b" stop-opacity=".28" />
+                    <stop offset="100%" stop-color="#ffd43b" stop-opacity="0" />
+                  </radialGradient>
+                </defs>
+                <!-- wire loop -->
+                <path id="wire-seri" class="wire" d="M70,168 V60 H158 M222,60 H399 M441,60 H570 V159 M570,201 V310 H353 M307,310 H70 V192" />
+                <path id="flow-seri" d="M70,206 V310 H570 V60 H70 V154" fill="none" stroke="none" />
+                <g id="electrons-seri"></g>
+
+                <!-- battery on left edge -->
+                <g>
+                  <line class="battery-plate" x1="48" y1="168" x2="92" y2="168" stroke-width="4" />
+                  <line class="battery-plate" x1="58" y1="192" x2="82" y2="192" stroke-width="9" />
+                  <text class="comp-label" x="30" y="150">+</text>
+                  <text class="comp-label" x="30" y="228">−</text>
+                  <text class="comp-label" x="16" y="262">Baterai</text>
+                  <text class="mono-label" id="batt-label-seri" x="16" y="284">6 V</text>
+                </g>
+
+                <!-- main switch, top edge -->
+                <g class="clickable" data-action="main" role="button" tabindex="0" aria-label="Sakelar utama rangkaian seri">
+                  <rect class="hit" x="140" y="30" width="110" height="58" rx="10" />
+                  <circle class="switch-base" cx="158" cy="60" r="5.5" />
+                  <circle class="switch-base" cx="222" cy="60" r="5.5" />
+                  <line class="switch-lever" id="lever-seri-main" x1="158" y1="60" x2="220" y2="60" transform-origin="158 60" />
+                  <text class="comp-label" x="146" y="112">Sakelar</text>
+                  <text class="comp-sub" id="sw-state-seri" x="146" y="130">tertutup</text>
+                </g>
+
+                <!-- lamp A, top edge -->
+                <g class="clickable" data-action="lampA" role="button" tabindex="0" aria-label="Lampu A rangkaian seri — klik untuk memutus atau memasang lagi">
+                  <rect class="hit" x="368" y="2" width="104" height="116" rx="12" />
+                  <circle id="glow-seri-a" cx="420" cy="60" r="46" fill="url(#glowSeri)" opacity="0" />
+                  <circle id="bulb-seri-a" class="bulb-glass" cx="420" cy="60" r="21" />
+                  <path class="filament" id="fil-seri-a" d="M408,66 l4,-9 4,9 4,-9 4,9 4,-9 4,9" transform="translate(0,-2)" />
+                  <g id="crack-seri-a" style="display:none"><path class="crack" d="M408,44 l7,10 -5,6 8,9" /><path class="crack" d="M428,42 l-4,9 6,5" /></g>
+                  <text class="comp-label" x="392" y="112">Lampu A</text>
+                  <text class="mono-label" id="vlamp-seri-a" x="388" y="134">3,0 V</text>
+                </g>
+
+                <!-- lamp B, right edge -->
+                <g class="clickable" data-action="lampB" role="button" tabindex="0" aria-label="Lampu B rangkaian seri — klik untuk memutus atau memasang lagi">
+                  <rect class="hit" x="512" y="128" width="116" height="104" rx="12" />
+                  <circle id="glow-seri-b" cx="570" cy="180" r="46" fill="url(#glowSeri)" opacity="0" />
+                  <circle id="bulb-seri-b" class="bulb-glass" cx="570" cy="180" r="21" />
+                  <path class="filament" id="fil-seri-b" d="M558,186 l4,-9 4,9 4,-9 4,9 4,-9 4,9" transform="translate(0,-2)" />
+                  <g id="crack-seri-b" style="display:none"><path class="crack" d="M558,164 l7,10 -5,6 8,9" /><path class="crack" d="M578,162 l-4,9 6,5" /></g>
+                  <text class="comp-label" x="512" y="252">Lampu B</text>
+                  <text class="mono-label" id="vlamp-seri-b" x="516" y="274">3,0 V</text>
+                </g>
+
+                <!-- ammeter, bottom edge -->
+                <g>
+                  <circle class="ammeter-circle" cx="330" cy="310" r="17" />
+                  <text class="ammeter-txt" x="330" y="316" text-anchor="middle" font-size="15">A</text>
+                  <text class="mono-label" id="amp-seri" x="290" y="352">0,50 A</text>
+                </g>
+              </svg>
+
+              <!-- ===== SVG PARALEL ===== -->
+              <svg id="svg-paralel" viewBox="0 0 640 380" role="img" aria-label="Diagram rangkaian paralel: baterai, sakelar utama, dan dua cabang lampu masing-masing dengan sakelar sendiri" style="display:none">
+                <defs>
+                  <radialGradient id="glowPar" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#ffd43b" stop-opacity=".85" />
+                    <stop offset="55%" stop-color="#ffd43b" stop-opacity=".28" />
+                    <stop offset="100%" stop-color="#ffd43b" stop-opacity="0" />
+                  </radialGradient>
+                </defs>
+                <!-- rails + outer frame -->
+                <path id="rail-par-top" class="wire" d="M70,168 V60 H158 M222,60 H570" />
+                <path id="rail-par-right" class="wire" d="M570,60 V310" />
+                <path id="rail-par-bottom" class="wire" d="M570,310 H202 M168,310 H70 V192" />
+                <!-- branches -->
+                <path id="branch-par-a" class="wire-branch" d="M330,60 V92 M330,140 V199 M330,241 V310" />
+                <path id="branch-par-b" class="wire-branch" d="M490,60 V92 M490,140 V199 M490,241 V310" />
+                <!-- electron flow paths -->
+                <path id="flow-par-a" d="M70,206 V310 H330 V60 H70 V154" fill="none" stroke="none" />
+                <path id="flow-par-b" d="M70,206 V310 H490 V60 H70 V154" fill="none" stroke="none" />
+                <g id="electrons-par-a"></g>
+                <g id="electrons-par-b"></g>
+
+                <!-- battery -->
+                <g>
+                  <line class="battery-plate" x1="48" y1="168" x2="92" y2="168" stroke-width="4" />
+                  <line class="battery-plate" x1="58" y1="192" x2="82" y2="192" stroke-width="9" />
+                  <text class="comp-label" x="30" y="150">+</text>
+                  <text class="comp-label" x="30" y="228">−</text>
+                  <text class="comp-label" x="16" y="262">Baterai</text>
+                  <text class="mono-label" id="batt-label-par" x="16" y="284">6 V</text>
+                </g>
+
+                <!-- main switch -->
+                <g class="clickable" data-action="main" role="button" tabindex="0" aria-label="Sakelar utama rangkaian paralel">
+                  <rect class="hit" x="140" y="30" width="110" height="58" rx="10" />
+                  <circle class="switch-base" cx="158" cy="60" r="5.5" />
+                  <circle class="switch-base" cx="222" cy="60" r="5.5" />
+                  <line class="switch-lever" id="lever-par-main" x1="158" y1="60" x2="220" y2="60" transform-origin="158 60" />
+                  <text class="comp-label" x="130" y="112">Sakelar Utama</text>
+                  <text class="comp-sub" id="sw-state-par" x="146" y="130">tertutup</text>
+                </g>
+
+                <!-- branch A switch -->
+                <g class="clickable" data-action="swA" role="button" tabindex="0" aria-label="Sakelar cabang A">
+                  <rect class="hit" x="282" y="76" width="96" height="66" rx="10" />
+                  <circle class="switch-base" cx="330" cy="92" r="5" />
+                  <circle class="switch-base" cx="330" cy="140" r="5" />
+                  <line class="switch-lever" id="lever-par-a" x1="330" y1="140" x2="330" y2="94" transform-origin="330 140" />
+                  <text class="comp-label" x="352" y="112">S A</text>
+                  <text class="comp-sub" id="sw-state-par-a" x="352" y="130">tertutup</text>
+                </g>
+
+                <!-- lamp A on branch A -->
+                <g class="clickable" data-action="lampA" role="button" tabindex="0" aria-label="Lampu A rangkaian paralel — klik untuk memutus atau memasang lagi">
+                  <rect class="hit" x="272" y="168" width="116" height="104" rx="12" />
+                  <circle id="glow-par-a" cx="330" cy="220" r="46" fill="url(#glowPar)" opacity="0" />
+                  <circle id="bulb-par-a" class="bulb-glass" cx="330" cy="220" r="21" />
+                  <path class="filament" id="fil-par-a" d="M318,226 l4,-9 4,9 4,-9 4,9 4,-9 4,9" transform="translate(0,-2)" />
+                  <g id="crack-par-a" style="display:none"><path class="crack" d="M318,204 l7,10 -5,6 8,9" /><path class="crack" d="M338,202 l-4,9 6,5" /></g>
+                  <text class="comp-label" x="300" y="286">Lampu A</text>
+                  <text class="mono-label" id="vlamp-par-a" x="300" y="306">6,0 V</text>
+                </g>
+
+                <!-- branch B switch -->
+                <g class="clickable" data-action="swB" role="button" tabindex="0" aria-label="Sakelar cabang B">
+                  <rect class="hit" x="442" y="76" width="96" height="66" rx="10" />
+                  <circle class="switch-base" cx="490" cy="92" r="5" />
+                  <circle class="switch-base" cx="490" cy="140" r="5" />
+                  <line class="switch-lever" id="lever-par-b" x1="490" y1="140" x2="490" y2="94" transform-origin="490 140" />
+                  <text class="comp-label" x="512" y="112">S B</text>
+                  <text class="comp-sub" id="sw-state-par-b" x="512" y="130">tertutup</text>
+                </g>
+
+                <!-- lamp B on branch B -->
+                <g class="clickable" data-action="lampB" role="button" tabindex="0" aria-label="Lampu B rangkaian paralel — klik untuk memutus atau memasang lagi">
+                  <rect class="hit" x="432" y="168" width="116" height="104" rx="12" />
+                  <circle id="glow-par-b" cx="490" cy="220" r="46" fill="url(#glowPar)" opacity="0" />
+                  <circle id="bulb-par-b" class="bulb-glass" cx="490" cy="220" r="21" />
+                  <path class="filament" id="fil-par-b" d="M478,226 l4,-9 4,9 4,-9 4,9 4,-9 4,9" transform="translate(0,-2)" />
+                  <g id="crack-par-b" style="display:none"><path class="crack" d="M478,204 l7,10 -5,6 8,9" /><path class="crack" d="M498,202 l-4,9 6,5" /></g>
+                  <text class="comp-label" x="460" y="286">Lampu B</text>
+                  <text class="mono-label" id="vlamp-par-b" x="460" y="306">6,0 V</text>
+                </g>
+
+                <!-- ammeter on bottom rail near battery = total current -->
+                <g>
+                  <circle class="ammeter-circle" cx="185" cy="310" r="17" />
+                  <text class="ammeter-txt" x="185" y="316" text-anchor="middle" font-size="15">A</text>
+                  <text class="mono-label" id="amp-par" x="146" y="352">2,00 A</text>
+                </g>
+              </svg>
+            </div>
+            <div class="board-caption">
+              <span><span class="dot"></span>Elektron yang mengalir</span>
+              <span>Klik sakelar untuk membuka / menutup</span>
+              <span>Klik lampu untuk mensimulasikan lampu putus</span>
+            </div>
+          </div>
+
+          <!-- Controls -->
+          <div class="controls">
+            <div>
+              <p class="ctl-group-label">Sakelar &amp; Lampu</p>
+              <div class="ctl-row" id="ctl-row"></div>
+            </div>
+            <div>
+              <p class="ctl-group-label">Tegangan Baterai</p>
+              <div class="volt-group" role="group" aria-label="Pilih tegangan baterai">
+                <button class="volt-btn" data-volt="3" aria-pressed="false">3 V</button>
+                <button class="volt-btn" data-volt="6" aria-pressed="true">6 V</button>
+                <button class="volt-btn" data-volt="9" aria-pressed="false">9 V</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Readouts -->
+          <div class="readouts" aria-live="polite">
+            <div class="readout"><p class="k">Arus Total</p><p class="v" id="ro-current">0,50 <small>A</small></p></div>
+            <div class="readout"><p class="k">Tegangan Lampu A</p><p class="v" id="ro-va">3,0 <small>V</small></p></div>
+            <div class="readout"><p class="k">Tegangan Lampu B</p><p class="v" id="ro-vb">3,0 <small>V</small></p></div>
+            <div class="readout"><p class="k">Nyala Lampu</p><p class="v" id="ro-bright" style="font-family:'Plus Jakarta Sans',sans-serif;font-size:1.05rem;padding-top:4px">Redup</p></div>
+          </div>
+
+          <div class="explain">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.8 22 19 10h-6.5L13 2Z" fill="#f59f00" stroke="#b97a00" stroke-width="1"/></svg>
+            <p id="explain-text"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ MATERI ============ -->
+      <section aria-labelledby="materi-title">
+        <h2 id="materi-title"><span class="no">2</span>Materi: Dua Cara Menyusun Lampu</h2>
+        <p class="sub">Pada simulasi ini tiap lampu dianggap memiliki hambatan 6 Ω dan baterai adalah sumber tegangan DC. Angka tegangan dan arus di papan dihitung dengan hukum Ohm (V = I × R), bukan angka karangan.</p>
+        <div class="cards">
+          <article class="card">
+            <h3>Rangkaian Seri — Satu Jalur</h3>
+            <p>Komponen disusun <strong>berderet dalam satu jalur</strong>, seperti gerbong kereta. Arus listrik hanya punya satu jalan, jadi arus yang melewati tiap lampu sama besar.</p>
+            <ul>
+              <li>Tegangan baterai <strong>terbagi</strong> ke semua lampu: baterai 6 V untuk 2 lampu berarti tiap lampu hanya mendapat 3 V — lampu menyala <strong>redup</strong>.</li>
+              <li>Jika satu lampu putus atau sakelar dibuka, jalur terputus total: <strong>semua lampu padam</strong>.</li>
+              <li>Contoh lama: lampu hias / lampu natal model lama yang satu putus, semua ikut mati.</li>
+            </ul>
+          </article>
+          <article class="card">
+            <h3>Rangkaian Paralel — Banyak Cabang</h3>
+            <p>Komponen disusun <strong>bercabang</strong>, tiap lampu punya jalur sendiri yang langsung terhubung ke baterai, seperti anak tangga pada tangga.</p>
+            <ul>
+              <li>Tiap lampu menerima <strong>tegangan penuh</strong> baterai (6 V), jadi lampu menyala <strong>terang</strong> seperti hanya ada satu lampu.</li>
+              <li>Jika satu lampu putus atau sakelar cabangnya dibuka, <strong>lampu lain tetap menyala</strong> karena jalurnya tidak ikut terputus.</li>
+              <li>Inilah alasan instalasi listrik rumah memakai rangkaian paralel.</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <!-- ============ TABEL PERBANDINGAN ============ -->
+      <section aria-labelledby="tabel-title">
+        <h2 id="tabel-title"><span class="no">3</span>Tabel Perbandingan</h2>
+        <p class="sub">Ringkasan hasil pengamatan dari papan simulasi. Coba buktikan tiap baris dengan mengklik sakelar dan lampu di atas.</p>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr><th scope="col">Aspek</th><th scope="col">Seri</th><th scope="col">Paralel</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Jalur arus</th><td>Satu jalur, tanpa cabang</td><td>Bercabang, tiap lampu satu jalur</td></tr>
+              <tr><th scope="row">Nyala lampu (baterai 6 V)</th><td>Redup — tiap lampu 3 V</td><td class="hl">Terang — tiap lampu 6 V</td></tr>
+              <tr><th scope="row">Satu lampu putus</th><td class="hl">Semua lampu padam</td><td>Lampu lain tetap menyala</td></tr>
+              <tr><th scope="row">Sakelar dibuka</th><td>Satu sakelar mematikan semua lampu</td><td>Sakelar cabang hanya mematikan lampunya sendiri; sakelar utama mematikan semua</td></tr>
+              <tr><th scope="row">Arus total (baterai 6 V)</th><td>0,50 A — sama di semua titik</td><td>2,00 A — jumlah arus tiap cabang (1 A + 1 A)</td></tr>
+              <tr><th scope="row">Pemakaian</th><td>Lampu hias sederhana, senter</td><td class="hl">Instalasi lampu rumah, lampu kelas</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============ MISI TEKNISI ============ -->
+      <section aria-labelledby="misi-title">
+        <h2 id="misi-title"><span class="no">4</span>Tantangan: Teknisi Lampu Rumah</h2>
+        <p class="sub">Sebuah rumah ingin lampunya bisa dimatikan terpisah per ruangan. Selesaikan dua misi ini di papan simulasi, lalu tekan tombol periksa.</p>
+
+        <div class="mission" id="mission-1">
+          <h3>Misi 1 — Matikan Satu Lampu Saja <span class="tag">Paralel</span></h3>
+          <p>Pemilik rumah ingin mematikan Lampu B (kamar tidur) sementara Lampu A (ruang tamu) tetap menyala terang. Atur papan simulasi: pilih rangkaian <strong>Paralel</strong>, lalu buat Lampu B padam dan Lampu A tetap menyala.</p>
+          <button class="check-btn" data-mission="1">Periksa Misi 1</button>
+          <a class="goto-lab" href="#lab">Ke papan simulasi ↑</a>
+          <p class="feedback" id="fb-1" role="status"></p>
+        </div>
+
+        <div class="mission" id="mission-2">
+          <h3>Misi 2 — Buktikan Kelemahan Seri <span class="tag">Seri</span></h3>
+          <p>Buktikan sendiri kenapa seri tidak cocok untuk lampu rumah: pilih rangkaian <strong>Seri</strong>, lalu putuskan rangkaian di satu titik saja (buka sakelar <em>atau</em> putuskan satu lampu) sampai kedua lampu padam.</p>
+          <button class="check-btn" data-mission="2">Periksa Misi 2</button>
+          <a class="goto-lab" href="#lab">Ke papan simulasi ↑</a>
+          <p class="feedback" id="fb-2" role="status"></p>
+        </div>
+      </section>
+
+      <!-- ============ KUIS ============ -->
+      <section aria-labelledby="kuis-title">
+        <h2 id="kuis-title"><span class="no">5</span>Cek Pemahaman</h2>
+        <p class="sub">Tiga soal singkat. Klik jawabanmu — hasilnya langsung terlihat.</p>
+        <div id="quiz"></div>
+        <p class="quiz-score" id="quiz-score" aria-live="polite"></p>
+      </section>
+
+      <!-- ============ UNDUH KODE ============ -->
+      <div class="dl-box">
+        <div>
+          <h2><span class="no">↓</span>Ambil Kode Simulasi Ini</h2>
+          <p>Seluruh simulasi ini adalah <strong>satu file HTML</strong> (kode, gambar rangkaian, dan animasi jadi satu — tanpa server dan tanpa internet). Unduh file-nya untuk diunggah sebagai media simulasi ke Pustaka / Studio ASIS, atau dibuka langsung di browser dan proyektor kelas.</p>
+        </div>
+        <button class="dl-btn" id="dl-btn">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5M4 20h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Unduh File HTML
+        </button>
+      </div>
+
+      <footer>
+        Materi IPAS — Rangkaian Listrik Sederhana (Seri dan Paralel) · Hambatan tiap lampu 6 Ω · Arus dan tegangan dihitung dengan hukum Ohm (V = I × R)
+      </footer>
+    </div>
+
+    <script>
+      "use strict";
+      var R_LAMP = 6;          // ohm, tiap lampu
+      var P_MAX = 13.5;        // watt: satu lampu pada 9 V paralel (9*9/6)
+
+      var state = {
+        mode: "seri",
+        voltage: 6,
+        mainOn: true,
+        swA: true,
+        swB: true,
+        brokenA: false,
+        brokenB: false
+      };
+
+      function $(id) { return document.getElementById(id); }
+      function fmt(x, dec) {
+        return x.toFixed(dec).replace(".", ",");
+      }
+
+      /* ---------- Physics ---------- */
+      function compute() {
+        var V = state.voltage;
+        var r = { iTotal: 0, vA: 0, vB: 0, pA: 0, pB: 0, onA: false, onB: false, iA: 0, iB: 0 };
+        if (state.mode === "seri") {
+          var closed = state.mainOn && !state.brokenA && !state.brokenB;
+          if (closed) {
+            r.iTotal = V / (2 * R_LAMP);
+            r.iA = r.iTotal; r.iB = r.iTotal;
+            r.vA = V / 2; r.vB = V / 2;
+            r.pA = r.vA * r.iA; r.pB = r.vB * r.iB;
+            r.onA = true; r.onB = true;
+          }
+        } else {
+          r.onA = state.mainOn && state.swA && !state.brokenA;
+          r.onB = state.mainOn && state.swB && !state.brokenB;
+          if (r.onA) { r.vA = V; r.iA = V / R_LAMP; r.pA = V * r.iA; }
+          if (r.onB) { r.vB = V; r.iB = V / R_LAMP; r.pB = V * r.iB; }
+          r.iTotal = r.iA + r.iB;
+        }
+        return r;
+      }
+      function perceived(power) { return power <= 0 ? 0 : Math.sqrt(power / P_MAX); }
+
+      function brightLabel(r) {
+        if (!r.onA && !r.onB) return "Padam";
+        var b = perceived(Math.max(r.pA, r.pB));
+        if (state.mode === "paralel" && r.onA !== r.onB) {
+          return b < 0.45 ? "Satu redup, satu padam" : "Satu terang, satu padam";
+        }
+        if (b < 0.45) return "Redup";
+        if (b < 0.8) return "Terang";
+        return "Sangat terang";
+      }
+
+      /* ---------- Explanation text ---------- */
+      function explain(r) {
+        if (state.mode === "seri") {
+          if (!state.mainOn) return "<strong>Sakelar dibuka.</strong> Rangkaian seri hanya punya satu jalur arus — sekali jalur ini terputus, elektron berhenti mengalir dan <strong>kedua lampu padam</strong>.";
+          if (state.brokenA || state.brokenB) return "<strong>Satu lampu putus, semua ikut padam.</strong> Filamen yang putus memutus satu-satunya jalur arus, jadi Lampu " + (state.brokenA ? "B" : "A") + " yang masih bagus pun tidak mendapat arus.";
+          return "Sakelar tertutup, arus mengalir dalam <strong>satu jalur</strong> melewati kedua lampu. Tegangan baterai " + fmt(state.voltage, 0) + " V terbagi dua: tiap lampu hanya mendapat " + fmt(r.vA, 1) + " V, jadi nyalanya <strong>redup</strong>. Coba naikkan tegangan baterai atau putuskan satu lampu!";
+        }
+        if (!state.mainOn) return "<strong>Sakelar utama dibuka.</strong> Semua cabang terputus dari baterai sekaligus, jadi kedua lampu padam. Sakelar utama adalah satu-satunya sakelar yang mematikan seluruh rangkaian paralel.";
+        if (!r.onA && !r.onB) return "Kedua cabang sedang terputus (sakelar cabang dibuka atau lampu putus), jadi tidak ada arus yang mengalir. Tutup salah satu sakelar cabang untuk menyalakan lampunya lagi.";
+        if (r.onA && r.onB) return "Kedua cabang terhubung langsung ke baterai. Tiap lampu menerima tegangan penuh " + fmt(state.voltage, 0) + " V sehingga menyala <strong>terang</strong>, dan arus total adalah jumlah arus kedua cabang: " + fmt(r.iA, 1) + " A + " + fmt(r.iB, 1) + " A = " + fmt(r.iTotal, 2) + " A.";
+        var onName = r.onA ? "A" : "B", offName = r.onA ? "B" : "A";
+        return "<strong>Hanya Lampu " + onName + " yang menyala.</strong> Cabang Lampu " + offName + " terputus, tetapi jalur Lampu " + onName + " tidak terganggu dan tetap menerima " + fmt(state.voltage, 0) + " V penuh. Beginilah cara lampu rumah dimatikan terpisah per ruangan.";
+      }
+
+      /* ---------- Render ---------- */
+      var modeDesc = {
+        seri: "<strong>Seri:</strong> baterai, sakelar, Lampu A, dan Lampu B tersusun berderet dalam <strong>satu jalur</strong>. Arus harus melewati semua komponen satu per satu.",
+        paralel: "<strong>Paralel:</strong> Lampu A dan Lampu B berada di <strong>cabang yang berbeda</strong>. Tiap cabang terhubung langsung ke baterai dan punya sakelar sendiri (S A dan S B), ditambah satu sakelar utama."
+      };
+
+      function setLever(id, closed, vertical) {
+        var el = $(id);
+        if (!el) return;
+        el.style.transform = closed ? "rotate(0deg)" : (vertical ? "rotate(-38deg)" : "rotate(-34deg)");
+      }
+
+      function renderLamp(prefix, on, broken, power, volt) {
+        var glow = $(prefix + (prefix.indexOf("seri") === 0 ? "" : ""));
+        var g = $("glow-" + prefix), bulb = $("bulb-" + prefix),
+            fil = $("fil-" + prefix), crack = $("crack-" + prefix), vt = $("vlamp-" + prefix);
+        var b = perceived(power);
+        g.setAttribute("opacity", on ? (0.25 + 0.75 * b).toFixed(2) : "0");
+        bulb.setAttribute("fill", on ? "rgba(255, 212, 59," + (0.25 + 0.65 * b).toFixed(2) + ")" : "");
+        bulb.style.fill = on ? "rgba(255,212,59," + (0.25 + 0.65 * b).toFixed(2) + ")" : "";
+        fil.parentNode.setAttribute("class", on ? "lamp-on" : "");
+        fil.style.stroke = broken ? "#44586a" : (on ? "#ffe08a" : "");
+        crack.style.display = broken ? "" : "none";
+        vt.textContent = fmt(volt, 1).replace(".", ",") + " V";
+      }
+
+      function render() {
+        var r = compute();
+        var seri = state.mode === "seri";
+        $("svg-seri").style.display = seri ? "" : "none";
+        $("svg-paralel").style.display = seri ? "none" : "";
+        $("tab-seri").setAttribute("aria-selected", seri ? "true" : "false");
+        $("tab-paralel").setAttribute("aria-selected", seri ? "false" : "true");
+        $("mode-desc").innerHTML = modeDesc[state.mode];
+
+        // battery labels
+        $("batt-label-seri").textContent = state.voltage + " V";
+        $("batt-label-par").textContent = state.voltage + " V";
+
+        // wires live state
+        $("wire-seri").classList.toggle("live", seri && r.iTotal > 0);
+        var parLive = !seri && state.mainOn && r.iTotal > 0;
+        $("rail-par-top").classList.toggle("live", parLive);
+        $("rail-par-right").classList.toggle("live", parLive);
+        $("rail-par-bottom").classList.toggle("live", parLive);
+        $("branch-par-a").classList.toggle("live", !seri && r.onA);
+        $("branch-par-b").classList.toggle("live", !seri && r.onB);
+
+        // levers
+        setLever("lever-seri-main", state.mainOn, false);
+        setLever("lever-par-main", state.mainOn, false);
+        setLever("lever-par-a", state.swA, true);
+        setLever("lever-par-b", state.swB, true);
+        $("sw-state-seri").textContent = state.mainOn ? "tertutup" : "terbuka";
+        $("sw-state-par").textContent = state.mainOn ? "tertutup" : "terbuka";
+        $("sw-state-par-a").textContent = state.swA ? "tertutup" : "terbuka";
+        $("sw-state-par-b").textContent = state.swB ? "tertutup" : "terbuka";
+
+        // lamps
+        if (seri) {
+          renderLamp("seri-a", r.onA, state.brokenA, r.pA, r.vA);
+          renderLamp("seri-b", r.onB, state.brokenB, r.pB, r.vB);
+          $("amp-seri").textContent = fmt(r.iTotal, 2) + " A";
+        } else {
+          renderLamp("par-a", r.onA, state.brokenA, r.pA, r.vA);
+          renderLamp("par-b", r.onB, state.brokenB, r.pB, r.vB);
+          $("amp-par").textContent = fmt(r.iTotal, 2) + " A";
+        }
+
+        // readouts
+        $("ro-current").innerHTML = fmt(r.iTotal, 2) + " <small>A</small>";
+        $("ro-va").innerHTML = fmt(r.vA, 1) + " <small>V</small>";
+        $("ro-vb").innerHTML = fmt(r.vB, 1) + " <small>V</small>";
+        var bl = $("ro-bright");
+        bl.textContent = brightLabel(r);
+        bl.classList.toggle("warn", !r.onA && !r.onB);
+        $("explain-text").innerHTML = explain(r);
+
+        renderControls();
+        updateFlowSpeeds(r);
+      }
+
+      /* ---------- Control buttons ---------- */
+      function ctlBtn(action, label, pressed, danger) {
+        return '<button class="ctl-btn' + (danger ? " danger" : "") + '" data-action="' + action + '" aria-pressed="' + (pressed ? "true" : "false") + '">' +
+          label + ' <span class="st">' + (danger ? (pressed ? "PUTUS" : "NORMAL") : (pressed ? "ON" : "OFF")) + "</span></button>";
+      }
+      function renderControls() {
+        var html = "";
+        html += ctlBtn("main", state.mode === "seri" ? "Sakelar" : "Sakelar Utama", state.mainOn, false);
+        if (state.mode === "paralel") {
+          html += ctlBtn("swA", "Sakelar Lampu A", state.swA, false);
+          html += ctlBtn("swB", "Sakelar Lampu B", state.swB, false);
+        }
+        html += ctlBtn("lampA", "Lampu A Putus?", state.brokenA, true);
+        html += ctlBtn("lampB", "Lampu B Putus?", state.brokenB, true);
+        $("ctl-row").innerHTML = html;
+      }
+
+      function doAction(action) {
+        if (action === "main") state.mainOn = !state.mainOn;
+        else if (action === "swA") state.swA = !state.swA;
+        else if (action === "swB") state.swB = !state.swB;
+        else if (action === "lampA") state.brokenA = !state.brokenA;
+        else if (action === "lampB") state.brokenB = !state.brokenB;
+        render();
+      }
+
+      document.querySelectorAll(".mode-tabs button").forEach(function (b) {
+        b.addEventListener("click", function () { state.mode = b.getAttribute("data-mode"); render(); });
+      });
+      $("ctl-row").addEventListener("click", function (e) {
+        var b = e.target.closest("[data-action]");
+        if (b) doAction(b.getAttribute("data-action"));
+      });
+      document.querySelectorAll(".volt-btn").forEach(function (b) {
+        b.addEventListener("click", function () {
+          state.voltage = parseInt(b.getAttribute("data-volt"), 10);
+          document.querySelectorAll(".volt-btn").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+          render();
+        });
+      });
+      // clickable SVG components
+      document.querySelectorAll("svg .clickable").forEach(function (g) {
+        g.addEventListener("click", function () { doAction(g.getAttribute("data-action")); });
+        g.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); doAction(g.getAttribute("data-action")); }
+        });
+      });
+
+      /* ---------- Electron flow ---------- */
+      var flows = [];
+      function makeFlow(pathId, groupId, count) {
+        var path = $(pathId), group = $(groupId);
+        if (!path || !group) return;
+        var dots = [];
+        for (var i = 0; i < count; i++) {
+          var c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          c.setAttribute("r", "5");
+          c.setAttribute("class", "electron");
+          group.appendChild(c);
+          dots.push(c);
+        }
+        flows.push({ path: path, dots: dots, len: path.getTotalLength(), offset: 0, speed: 0 });
+      }
+      makeFlow("flow-seri", "electrons-seri", 14);
+      makeFlow("flow-par-a", "electrons-par-a", 11);
+      makeFlow("flow-par-b", "electrons-par-b", 13);
+
+      function updateFlowSpeeds(r) {
+        // speed in px/s, proportional to current (1 A ≈ 55 px/s)
+        flows[0].speed = (state.mode === "seri") ? r.iTotal * 55 : 0;
+        flows[1].speed = (state.mode === "paralel") ? r.iA * 55 : 0;
+        flows[2].speed = (state.mode === "paralel") ? r.iB * 55 : 0;
+        flows.forEach(function (f) {
+          var show = f.speed > 0;
+          f.dots.forEach(function (d) { d.style.display = show ? "" : "none"; });
+        });
+      }
+      var lastT = null;
+      function tick(t) {
+        if (lastT === null) lastT = t;
+        var dt = Math.min((t - lastT) / 1000, 0.05);
+        lastT = t;
+        flows.forEach(function (f) {
+          if (f.speed <= 0) return;
+          f.offset = (f.offset + f.speed * dt) % f.len;
+          for (var i = 0; i < f.dots.length; i++) {
+            var d = (f.offset + (f.len / f.dots.length) * i) % f.len;
+            var p = f.path.getPointAtLength(d);
+            f.dots[i].setAttribute("cx", p.x.toFixed(1));
+            f.dots[i].setAttribute("cy", p.y.toFixed(1));
+          }
+        });
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+
+      /* ---------- Missions ---------- */
+      document.querySelectorAll(".check-btn").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var n = b.getAttribute("data-mission");
+          var r = compute();
+          var fb = $("fb-" + n), ok = false, msg = "";
+          if (n === "1") {
+            ok = state.mode === "paralel" && r.onA && !r.onB;
+            msg = ok
+              ? "Berhasil! Di rangkaian paralel, Lampu B padam sementara Lampu A tetap menyala terang — persis seperti lampu kamar yang dimatikan tanpa mengganggu ruang tamu. Inilah tugas teknisi lampu rumah selesai."
+              : (state.mode !== "paralel"
+                  ? "Belum tepat: kamu masih di rangkaian Seri. Di seri, mematikan satu lampu pasti mematikan semuanya — pindah ke tab Paralel dulu."
+                  : "Belum tepat: syaratnya Lampu A MENYALA dan Lampu B PADAM. Sekarang statusnya Lampu A " + (r.onA ? "menyala" : "padam") + ", Lampu B " + (r.onB ? "menyala" : "padam") + ". Coba buka sakelar cabang S B (atau putuskan Lampu B) dan pastikan sakelar utama tertutup.");
+          } else {
+            ok = state.mode === "seri" && !r.onA && !r.onB && (!state.mainOn || state.brokenA || state.brokenB) && !(state.brokenA && state.brokenB);
+            msg = ok
+              ? "Terbukti! Satu titik putus saja sudah mematikan SELURUH lampu di rangkaian seri. Bayangkan kalau lampu rumah seperti ini — satu lampu kamar putus, seisi rumah gelap. Karena itu rumah memakai paralel."
+              : (state.mode !== "seri"
+                  ? "Belum tepat: misi ini harus dikerjakan di rangkaian Seri. Pindah ke tab Seri dulu."
+                  : "Belum tepat: kedua lampu harus padam karena SATU titik putus. Pastikan hanya satu yang kamu ubah — sakelar dibuka, atau satu lampu diputus (jangan keduanya).");
+          }
+          fb.textContent = msg;
+          fb.className = "feedback " + (ok ? "ok" : "no");
+        });
+      });
+
+      /* ---------- Quiz ---------- */
+      var quizData = [
+        {
+          q: "1. Mengapa lampu di rumah dipasang secara paralel?",
+          opts: [
+            "Supaya hemat kabel dan lampu lebih redup",
+            "Supaya tiap lampu bisa dinyalakan/dimatikan sendiri dan tetap terang",
+            "Supaya satu sakelar mematikan semua lampu sekaligus"
+          ],
+          answer: 1,
+          why: "Pada rangkaian paralel tiap lampu punya jalur sendiri dan menerima tegangan penuh, jadi terang dan bisa dimatikan terpisah."
+        },
+        {
+          q: "2. Pada rangkaian seri, satu lampu putus. Apa yang terjadi pada lampu lainnya?",
+          opts: ["Tetap menyala terang", "Menyala lebih redup", "Ikut padam"],
+          answer: 2,
+          why: "Seri hanya punya satu jalur arus. Satu titik putus berarti seluruh jalur terputus, jadi semua lampu padam."
+        },
+        {
+          q: "3. Dua lampu identik dirangkai seri pada baterai 6 V. Berapa tegangan yang diterima tiap lampu?",
+          opts: ["6 V", "3 V", "12 V"],
+          answer: 1,
+          why: "Tegangan baterai terbagi rata ke dua lampu seri: 6 V ÷ 2 = 3 V per lampu. Itulah sebabnya lampu seri menyala redup."
+        }
+      ];
+      var quizDone = 0, quizRight = 0;
+      var quizWrap = $("quiz");
+      quizData.forEach(function (item, qi) {
+        var box = document.createElement("div");
+        box.className = "quiz-q";
+        var html = '<p class="q">' + item.q + "</p><div class=\"quiz-opts\">";
+        item.opts.forEach(function (o, oi) {
+          html += '<button class="quiz-opt" data-q="' + qi + '" data-o="' + oi + '">' + o + "</button>";
+        });
+        html += '</div><p class="quiz-fb" id="qfb-' + qi + '"></p>';
+        box.innerHTML = html;
+        quizWrap.appendChild(box);
+      });
+      quizWrap.addEventListener("click", function (e) {
+        var b = e.target.closest(".quiz-opt");
+        if (!b || b.disabled) return;
+        var qi = parseInt(b.getAttribute("data-q"), 10);
+        var oi = parseInt(b.getAttribute("data-o"), 10);
+        var item = quizData[qi];
+        var box = b.closest(".quiz-q");
+        box.querySelectorAll(".quiz-opt").forEach(function (x) {
+          x.disabled = true;
+          if (parseInt(x.getAttribute("data-o"), 10) === item.answer) x.classList.add("correct");
+        });
+        if (oi === item.answer) { quizRight++; }
+        else { b.classList.add("wrong"); }
+        quizDone++;
+        var fb = $("qfb-" + qi);
+        fb.innerHTML = (oi === item.answer ? "<strong>Benar!</strong> " : "<strong>Belum tepat.</strong> ") + item.why;
+        fb.classList.add("show");
+        if (quizDone === quizData.length) {
+          $("quiz-score").textContent = "Skor akhir: " + quizRight + " dari " + quizData.length + (quizRight === quizData.length ? " — sempurna! Kamu sudah siap jadi teknisi lampu rumah." : " — coba putar lagi simulasinya, lalu jawab dari hasil pengamatanmu.");
+        }
+      });
+
+      /* ---------- Download the single-file code ---------- */
+      $("dl-btn").addEventListener("click", function () {
+        var html = "<!doctype html>\n" + document.documentElement.outerHTML;
+        var blob = new Blob([html], { type: "text/html;charset=utf-8" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "rangkaian-listrik-seri-paralel.html";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+      });
+
+      render();
+    </script>
+  </body>
+</html>
